@@ -234,6 +234,9 @@ void uuid_to_string(uuid_t *, char **, uint32_t *);
 #ifdef HAVE_SHA256_H
 #    include <sha256.h>
 #endif
+#if !defined(HAVE_SHA2_H) && !defined(HAVE_SHA256_H)
+#    include "compat/got_sha2.h"
+#endif
 #endif
 
 /* Catch-all for systems where the header files don't exist and/or the below

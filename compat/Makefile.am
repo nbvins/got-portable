@@ -74,7 +74,7 @@ if !HOST_DARWIN
 # it's a dummy assignment.
 NOTING=something
 if !HAVE_SHA2
-libopenbsd_compat_a_SOURCES += sha2.c sha2.h
+libopenbsd_compat_a_SOURCES += sha2.c got_sha2.h
 endif
 endif
 
