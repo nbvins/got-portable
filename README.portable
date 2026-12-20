@@ -41,7 +41,6 @@ NetBSD:
 
 * `automake`
 * `libuuid`
-* `ncuresesw`
 * `libevent` (for gotwebd)
 * `libretls`
 

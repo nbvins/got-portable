@@ -806,6 +806,35 @@ AC_LINK_IFELSE([AC_LANG_SOURCE(
 	[AC_MSG_RESULT(no)]
 )
 
+# Prefer NetBSD's native wide-character curses and panel libraries.
+found_native_curses=no
+if test "$PLATFORM" = "netbsd"; then
+	save_LIBS="$LIBS"
+	LIBS="-lpanel -lcurses $LIBS"
+	AC_MSG_CHECKING([for native curses and panel])
+	AC_LINK_IFELSE([AC_LANG_PROGRAM([
+		#include <wchar.h>
+		#include <curses.h>
+		#include <panel.h>
+	], [
+		WINDOW *window = initscr();
+		PANEL *panel = new_panel(window);
+		waddwstr(window, L"test");
+		update_panels();
+		del_panel(panel);
+		endwin();
+	])], [found_native_curses=yes])
+	AC_MSG_RESULT([$found_native_curses])
+	LIBS="$save_LIBS"
+fi
+
+if test "x$found_native_curses" = "xyes"; then
+	libncurses_CFLAGS=""
+	libncurses_LIBS="-lpanel -lcurses"
+	AC_SUBST(libncurses_CFLAGS)
+	AC_SUBST(libncurses_LIBS)
+	AC_DEFINE([HAVE_CURSES_H], [1], [Curses_h])
+else
 PKG_CHECK_MODULES(
 	LIBPANELW,
 	panelw,
@@ -817,7 +846,7 @@ PKG_CHECK_MODULES(
 if test "x$found_panel" = "xno"; then
 PKG_CHECK_MODULES(
 	LIBPANELW,
-	gnupanelw,
+	gnupanel,
 	[
 		LIBPANELW_LIBS="$LIBPANELW_LIBS"
 		found_panel=yes
@@ -895,6 +924,7 @@ else
 	else
 		AC_MSG_ERROR("curses not found")
 	fi
+fi
 fi
 
 # Save our CFLAGS/CPPFLAGS/LDFLAGS for the Makefile and restore the old user
