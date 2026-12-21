@@ -59,9 +59,9 @@
 #include "gotwebd.h"
 #include "log.h"
 
-TAILQ_HEAD(files, file)		 files = TAILQ_HEAD_INITIALIZER(files);
-static struct file {
-	TAILQ_ENTRY(file)	 entry;
+TAILQ_HEAD(files, g_file)		 files = TAILQ_HEAD_INITIALIZER(files);
+static struct g_file {
+	TAILQ_ENTRY(g_file)	 entry;
 	FILE			*stream;
 	char			*name;
 	size_t			 ungetpos;
@@ -71,7 +71,7 @@ static struct file {
 	int			 lineno;
 	int			 errors;
 } *file, *topfile;
-struct file	*pushfile(const char *, int);
+struct g_file	*pushfile(const char *, int);
 static int	 popfile(void);
 int		 check_file_secrecy(int, const char *);
 int		 yyparse(void);
@@ -177,7 +177,7 @@ grammar		: /* empty */
 		;
 
 include		: INCLUDE STRING		{
-			struct file	*nfile;
+			struct g_file	*nfile;
 
 			if ((nfile = pushfile($2, 0)) == NULL) {
 				yyerror("failed to include file %s", $2);
@@ -1783,12 +1783,12 @@ check_file_secrecy(int fd, const char *fname)
 	return (0);
 }
 
-struct file *
+struct g_file *
 pushfile(const char *name, int secret)
 {
-	struct file *nfile;
+	struct g_file *nfile;
 
-	nfile = calloc(1, sizeof(struct file));
+	nfile = calloc(1, sizeof(struct g_file));
 	if (nfile == NULL) {
 		log_warn("calloc");
 		return (NULL);
@@ -1831,7 +1831,7 @@ pushfile(const char *name, int secret)
 static int
 popfile(void)
 {
-	struct file	*prev;
+	struct g_file	*prev;
 
 	if ((prev = TAILQ_PREV(file, files, entry)) != NULL)
 		prev->errors += file->errors;
@@ -2407,7 +2407,7 @@ struct address *
 get_unix_addr(const char *path)
 {
 	struct address *h;
-	struct sockaddr_un *sun;
+	struct sockaddr_un *g_sun;
 
 	if ((h = calloc(1, sizeof(*h))) == NULL)
 		fatal("%s: calloc", __func__);
@@ -2415,13 +2415,13 @@ get_unix_addr(const char *path)
 	h->ai_family = AF_UNIX;
 	h->ai_socktype = SOCK_STREAM;
 	h->ai_protocol = PF_UNSPEC;
-	h->slen = sizeof(*sun);
+	h->slen = sizeof(*g_sun);
 
-	sun = (struct sockaddr_un *)&h->ss;
-	sun->sun_family = AF_UNIX;
-	if (strlcpy(sun->sun_path, path, sizeof(sun->sun_path)) >=
-	    sizeof(sun->sun_path)) {
-		log_warnx("socket path too long: %s", sun->sun_path);
+	g_sun = (struct sockaddr_un *)&h->ss;
+	g_sun->sun_family = AF_UNIX;
+	if (strlcpy(g_sun->sun_path, path, sizeof(g_sun->sun_path)) >=
+	    sizeof(g_sun->sun_path)) {
+		log_warnx("socket path too long: %s", g_sun->sun_path);
 		return NULL;
 	}
 

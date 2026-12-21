@@ -55,7 +55,7 @@ man1_MANS = gotadmin.1
 
 LDADD = -L$(top_builddir)/compat -lopenbsd-compat -lm
 LDADD += $(libbsd_LIBS) $(zlib_LIBS) $(libuuid_LIBS) $(libutil_LIBS) \
-	 $(libmd_LIBS)
+	 $(libmd_LIBS) $(libsocket_LIBS)
 if HOST_FREEBSD
 LDADD += -lmd
 endif

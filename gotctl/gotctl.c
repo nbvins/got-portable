@@ -554,7 +554,7 @@ static int
 connect_gotd(const char *socket_path)
 {
 	int gotd_sock = -1;
-	struct sockaddr_un sun;
+	struct sockaddr_un g_sun;
 
 	if (unveil(socket_path, "w") != 0)
 		err(1, "unveil %s", socket_path);
@@ -562,12 +562,12 @@ connect_gotd(const char *socket_path)
 	if ((gotd_sock = socket(AF_UNIX, SOCK_STREAM, 0)) == -1)
 		err(1, "socket");
 
-	memset(&sun, 0, sizeof(sun));
-	sun.sun_family = AF_UNIX;
-	if (strlcpy(sun.sun_path, socket_path, sizeof(sun.sun_path)) >=
-	    sizeof(sun.sun_path))
+	memset(&g_sun, 0, sizeof(g_sun));
+	g_sun.sun_family = AF_UNIX;
+	if (strlcpy(g_sun.sun_path, socket_path, sizeof(g_sun.sun_path)) >=
+	    sizeof(g_sun.sun_path))
 		errx(1, "gotd socket path too long");
-	if (connect(gotd_sock, (struct sockaddr *)&sun, sizeof(sun)) == -1)
+	if (connect(gotd_sock, (struct sockaddr *)&g_sun, sizeof(g_sun)) == -1)
 		err(1, "connect: %s", socket_path);
 
 #ifndef PROFILE
@@ -613,8 +613,8 @@ main(int argc, char *argv[])
 		}
 	}
 
-	argc -= optind;
-	argv += optind;
+	argc -= got_getopt_index();
+	argv += got_getopt_index();
 	optind = 1;
 	optreset = 1;
 

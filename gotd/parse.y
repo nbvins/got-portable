@@ -58,16 +58,16 @@
 #define MINIMUM(a, b)	((a) < (b) ? (a) : (b))
 #endif
 
-TAILQ_HEAD(files, file)		 files = TAILQ_HEAD_INITIALIZER(files);
-static struct file {
-	TAILQ_ENTRY(file)	 entry;
+TAILQ_HEAD(files, g_file)		 files = TAILQ_HEAD_INITIALIZER(files);
+static struct g_file {
+	TAILQ_ENTRY(g_file)	 entry;
 	FILE			*stream;
 	char			*name;
 	int			 lineno;
 	int			 errors;
 } *file;
-struct file	*newfile(const char *, int, int, int);
-static void	 closefile(struct file *);
+struct g_file	*newfile(const char *, int, int, int);
+static void	 closefile(struct g_file *);
 int		 check_file_secrecy(int, const char *);
 int		 yyparse(void);
 int		 yylex(void);
@@ -1298,13 +1298,13 @@ check_file_secrecy(int fd, const char *fname)
 	return (0);
 }
 
-struct file *
+struct g_file *
 newfile(const char *name, int conf_fd, int secret, int required)
 {
-	struct file *nfile;
+	struct g_file *nfile;
 	int fd = -1;
 
-	nfile = calloc(1, sizeof(struct file));
+	nfile = calloc(1, sizeof(struct g_file));
 	if (nfile == NULL) {
 		log_warn("calloc");
 		return (NULL);
@@ -1339,7 +1339,7 @@ newfile(const char *name, int conf_fd, int secret, int required)
 }
 
 static void
-closefile(struct file *xfile)
+closefile(struct g_file *xfile)
 {
 	fclose(xfile->stream);
 	free(xfile->name);

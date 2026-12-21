@@ -42,7 +42,7 @@ LDADD += -lmd
 LIBS += -lmd
 endif
 
-LIBS += -lm $(zlib_LIBS) $(libbsd_LIBS) $(libmd_LIBS)
+LIBS += -lm $(zlib_LIBS) $(libbsd_LIBS) $(libmd_LIBS) $(libsocket_LIBS)
 AM_CPPFLAGS += $(libbsd_CFLAGS) $(libmd_CFLAGS)
 
 TEST_TARGETS=compat regress-delta regress-deltify regress-fetch regress-idset \

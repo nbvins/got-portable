@@ -943,8 +943,8 @@ add_ignores(struct got_pathlist_head *ignores, const char *root_path,
 }
 
 static const struct got_error *
-status_new(int *ignore, void *arg, struct dirent *de, const char *parent_path,
-    int dirfd)
+status_new(int *ignore, void *arg, struct dirent *de, int type,
+    const char *parent_path, int dirfd)
 {
 	const struct got_error *err = NULL;
 	struct diff_dir_cb_arg *a = arg;
@@ -966,7 +966,7 @@ status_new(int *ignore, void *arg, struct dirent *de, const char *parent_path,
 		path = de->d_name;
 	}
 
-	if (de->d_type == DT_DIR) {
+	if (type == DT_DIR) {
 		if (!a->no_ignores && ignore != NULL &&
 		    match_ignores(a->ignores, path))
 			*ignore = 1;

@@ -19,6 +19,10 @@
 #include <sys/queue.h>
 #include <sys/stat.h>
 #include <sys/ioctl.h>
+#ifdef __sun
+#define __EXTENSIONS__ 1	/*  TIOCGWINSZ */
+#include <sys/termios.h>
+#endif
 
 #include <ctype.h>
 #include <errno.h>
@@ -5327,8 +5331,8 @@ cmd_log(int argc, char *argv[])
 		}
 	}
 
-	argc -= optind;
-	argv += optind;
+	argc -= got_getopt_index();
+	argv += got_getopt_index();
 
 	if (argc > 1)
 		usage_log(1);
@@ -7548,8 +7552,8 @@ cmd_diff(int argc, char *argv[])
 		}
 	}
 
-	argc -= optind;
-	argv += optind;
+	argc -= got_getopt_index();
+	argv += got_getopt_index();
 
 	error = got_repo_pack_fds_open(&pack_fds);
 	if (error)
@@ -8861,8 +8865,8 @@ cmd_blame(int argc, char *argv[])
 		}
 	}
 
-	argc -= optind;
-	argv += optind;
+	argc -= got_getopt_index();
+	argv += got_getopt_index();
 
 	if (argc != 1)
 		usage_blame(1);
@@ -9867,8 +9871,8 @@ cmd_tree(int argc, char *argv[])
 		}
 	}
 
-	argc -= optind;
-	argv += optind;
+	argc -= got_getopt_index();
+	argv += got_getopt_index();
 
 	if (argc > 1)
 		usage_tree(1);
@@ -10702,8 +10706,8 @@ cmd_ref(int argc, char *argv[])
 		}
 	}
 
-	argc -= optind;
-	argv += optind;
+	argc -= got_getopt_index();
+	argv += got_getopt_index();
 
 	if (argc > 1)
 		usage_ref(1);
@@ -11711,8 +11715,8 @@ main(int argc, char *argv[])
 		}
 	}
 
-	argc -= optind;
-	argv += optind;
+	argc -= got_getopt_index();
+	argv += got_getopt_index();
 	optind = 1;
 	optreset = 1;
 

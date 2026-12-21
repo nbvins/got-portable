@@ -1105,7 +1105,7 @@ walk_dir(struct got_pathlist_entry **next, struct got_fileindex *fileindex,
     struct got_fileindex_entry **ie, struct got_pathlist_entry *dle,
     struct got_pathlist_head *dlh, int fd, const char *path,
     const char *rootpath, struct got_repository *repo, int ignore,
-    struct got_fileindex_diff_dir_cb *cb, void *cb_arg)
+    int type, struct got_fileindex_diff_dir_cb *cb, void *cb_arg)
 {
 	const struct got_error *err = NULL;
 	struct dirent *de = dle->data;
@@ -1115,11 +1115,11 @@ walk_dir(struct got_pathlist_entry **next, struct got_fileindex *fileindex,
 	*next = NULL;
 
 	/* Must traverse ignored directories if they contain tracked files. */
-	if (de->d_type == DT_DIR && ignore &&
+	if (type == DT_DIR && ignore &&
 	    have_tracked_file_in_dir(fileindex, path))
 		ignore = 0;
 
-	if (de->d_type == DT_DIR && !ignore) {
+	if (type == DT_DIR && !ignore) {
 		char *subpath;
 		char *subdirpath;
 		struct got_pathlist_head subdirlist;
@@ -1180,25 +1180,17 @@ walk_dir(struct got_pathlist_entry **next, struct got_fileindex *fileindex,
 }
 
 static const struct got_error *
-dirent_type_fixup(struct dirent *de, const char *rootpath, const char *path)
+dirent_type_fixup(int *type, struct dirent *de, const char *rootpath, const char *path)
 {
 	const struct got_error *err;
 	char *dir_path;
-	int type;
 
-	if (de->d_type != DT_UNKNOWN)
-		return NULL;
-
-	/* DT_UNKNOWN occurs on NFS mounts without "readdir plus" RPC. */
 	if (asprintf(&dir_path, "%s/%s", rootpath, path) == -1)
 		return got_error_from_errno("asprintf");
-	err = got_path_dirent_type(&type, dir_path, de);
+	err = got_path_dirent_type(type, dir_path, de);
 	free(dir_path);
-	if (err)
-		return err;
 
-	de->d_type = type;
-	return NULL;
+	return err;
 }
 
 static const struct got_error *
@@ -1212,7 +1204,7 @@ diff_fileindex_dir(struct got_fileindex *fileindex,
 	struct dirent *de = NULL;
 	size_t path_len = strlen(path);
 	struct got_pathlist_entry *dle;
-	int ignore;
+	int ignore, type;
 
 	if (cb->diff_traverse) {
 		err = cb->diff_traverse(cb_arg, path, dirfd);
@@ -1226,7 +1218,7 @@ diff_fileindex_dir(struct got_fileindex *fileindex,
 			char *de_path;
 			int cmp;
 			de = dle->data;
-			err = dirent_type_fixup(de, rootpath, path);
+			err = dirent_type_fixup(&type, de, rootpath, path);
 			if (err)
 				break;
 			if (asprintf(&de_path, "%s/%s", path,
@@ -1246,20 +1238,20 @@ diff_fileindex_dir(struct got_fileindex *fileindex,
 				*ie = walk_fileindex(fileindex, *ie);
 				err = walk_dir(&dle, fileindex, ie, dle,
 				    dirlist, dirfd, path, rootpath, repo, 0,
-				    cb, cb_arg);
+				    type, cb, cb_arg);
 			} else if (cmp < 0) {
 				err = cb->diff_old(cb_arg, *ie, path);
 				if (err)
 					break;
 				*ie = walk_fileindex(fileindex, *ie);
 			} else {
-				err = cb->diff_new(&ignore, cb_arg, de, path,
-				    dirfd);
+				err = cb->diff_new(&ignore, cb_arg, de, type,
+				    path, dirfd);
 				if (err)
 					break;
 				err = walk_dir(&dle, fileindex, ie, dle,
 				    dirlist, dirfd, path, rootpath, repo,
-				    ignore, cb, cb_arg);
+				    ignore, type, cb, cb_arg);
 			}
 			if (err)
 				break;
@@ -1270,14 +1262,14 @@ diff_fileindex_dir(struct got_fileindex *fileindex,
 			*ie = walk_fileindex(fileindex, *ie);
 		} else if (dle) {
 			de = dle->data;
-			err = dirent_type_fixup(de, rootpath, path);
+			err = dirent_type_fixup(&type, de, rootpath, path);
 			if (err)
 				break;
-			err = cb->diff_new(&ignore, cb_arg, de, path, dirfd);
+			err = cb->diff_new(&ignore, cb_arg, de, type, path, dirfd);
 			if (err)
 				break;
 			err = walk_dir(&dle, fileindex, ie, dle, dirlist,
-			    dirfd, path, rootpath, repo, ignore, cb, cb_arg);
+			    dirfd, path, rootpath, repo, ignore, type, cb, cb_arg);
 			if (err)
 				break;
 		}

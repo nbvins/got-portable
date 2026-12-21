@@ -68,7 +68,7 @@ EXTRA_DIST = tog.1
 
 LDADD = -L$(top_builddir)/compat -lopenbsd-compat -lpthread -lm
 LDADD += $(libbsd_LIBS) $(libncurses_LIBS) $(libuuid_LIBS) $(zlib_LIBS) \
-	 $(libutil_LIBS) $(libmd_LIBS)
+	 $(libutil_LIBS) $(libmd_LIBS) $(libsocket_LIBS)
 if HOST_FREEBSD
 LDADD += -lmd
 endif

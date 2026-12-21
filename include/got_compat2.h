@@ -23,6 +23,10 @@
 #include <inttypes.h>
 #endif
 
+#ifdef HAVE_DIRENT_H
+#include <dirent.h>
+#endif
+
 #include <limits.h>
 #include <sys/uio.h>
 
@@ -237,7 +241,6 @@ void uuid_to_string(uuid_t *, char **, uint32_t *);
 #if !defined(HAVE_SHA2_H) && !defined(HAVE_SHA256_H)
 #    include "compat/got_sha2.h"
 #endif
-#endif
 
 /* Catch-all for systems where the header files don't exist and/or the below
  * still are not defined.
@@ -438,7 +441,87 @@ int got_socketpair_compat(int, int, int, int *);
 #endif
 #endif
 
+/*
+ * Solaris getopt(3) may leave optind at 0 when no options are
+ * processed. Normalize optind to 1.
+ */
+static inline int
+got_getopt_index(void)
+{
+#ifdef __sun
+	return optind == 0 ? 1 : optind;
+#else
+	return optind;
+#endif
+}
+
 /* got_object.h */
 #define GOT_OBJECT_ID_MAXLEN SHA256_DIGEST_LENGTH
 #define GOT_OBJECT_ID_HEX_MAXLEN SHA256_DIGEST_STRING_LENGTH
 
+#ifndef HAVE_SIG_T
+/* Define sig_t if not provided by the system headers. */
+typedef void (*sig_t)(int);
+#endif
+
+/*
+ * BSD-style unsigned integer types.
+ */
+
+#ifndef HAVE_U_INT8_T
+typedef uint8_t u_int8_t;
+#endif
+
+#ifndef HAVE_U_INT16_T
+typedef uint16_t u_int16_t;
+#endif
+
+#ifndef HAVE_U_INT32_T
+typedef uint32_t u_int32_t;
+#endif
+
+#ifndef HAVE_U_INT64_T
+typedef uint64_t u_int64_t;
+#endif
+
+
+/*
+ * Directory entry type compatibility.
+ */
+
+#ifndef DT_UNKNOWN
+#define DT_UNKNOWN      0
+#endif
+
+#ifndef DT_FIFO
+#define DT_FIFO         1
+#endif
+
+#ifndef DT_CHR
+#define DT_CHR          2
+#endif
+
+#ifndef DT_DIR
+#define DT_DIR          4
+#endif
+
+#ifndef DT_BLK
+#define DT_BLK          6
+#endif
+
+#ifndef DT_REG
+#define DT_REG          8
+#endif
+
+#ifndef DT_LNK
+#define DT_LNK          10
+#endif
+
+#ifndef DT_SOCK
+#define DT_SOCK         12
+#endif
+
+#ifndef DT_WHT
+#define DT_WHT          14
+#endif
+#endif	/* _GOT_COMPAT_H_2 */

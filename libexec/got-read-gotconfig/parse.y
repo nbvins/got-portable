@@ -41,7 +41,7 @@
 #include "got_error.h"
 #include "gotconfig.h"
 
-static struct file {
+static struct g_file {
 	FILE			*stream;
 	const char		*name;
 	size_t	 		 ungetpos;
@@ -50,8 +50,8 @@ static struct file {
 	int			 eof_reached;
 	int			 lineno;
 } *file;
-static const struct got_error*	newfile(struct file**, const char *, int *);
-static void	closefile(struct file *);
+static const struct got_error*	newfile(struct g_file**, const char *, int *);
+static void	closefile(struct g_file *);
 int		 yyparse(void);
 int		 yylex(void);
 int		 yyerror(const char *, ...)
@@ -694,11 +694,11 @@ nodigits:
 }
 
 static const struct got_error*
-newfile(struct file **nfile, const char *filename, int *fd)
+newfile(struct g_file **nfile, const char *filename, int *fd)
 {
 	const struct got_error* error = NULL;
 
-	(*nfile) = calloc(1, sizeof(struct file));
+	(*nfile) = calloc(1, sizeof(struct g_file));
 	if ((*nfile) == NULL)
 		return got_error_from_errno("calloc");
 	(*nfile)->stream = fdopen(*fd, "r");
@@ -755,7 +755,7 @@ new_send_config(struct send_config **send_config)
 }
 
 static void
-closefile(struct file *file)
+closefile(struct g_file *file)
 {
 	fclose(file->stream);
 	free(file->ungetbuf);

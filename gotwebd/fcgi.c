@@ -607,7 +607,7 @@ send_response(struct request *c, int type, const uint8_t *data,
 		tot += header.padding_len;
 	}
 
-	iov[0].iov_base = &header;
+	iov[0].iov_base = (void *)&header;
 	iov[0].iov_len = sizeof(header);
 
 	iov[1].iov_base = (void *)data;

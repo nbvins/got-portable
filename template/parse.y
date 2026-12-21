@@ -40,9 +40,9 @@
 #define nitems(_a) (sizeof((_a)) / sizeof((_a)[0]))
 #endif
 
-TAILQ_HEAD(files, file)		 files = TAILQ_HEAD_INITIALIZER(files);
-static struct file {
-	TAILQ_ENTRY(file)	 entry;
+TAILQ_HEAD(files, g_file)		 files = TAILQ_HEAD_INITIALIZER(files);
+static struct g_file {
+	TAILQ_ENTRY(g_file)	 entry;
 	FILE			*stream;
 	char			*name;
 	size_t			 ungetpos;
@@ -53,7 +53,7 @@ static struct file {
 	int			 errors;
 } *file, *topfile;
 int		 parse(FILE *, const char *);
-struct file	*pushfile(const char *, int);
+struct g_file	*pushfile(const char *, int);
 int		 popfile(void);
 int		 yyparse(void);
 int		 yylex(void);
@@ -104,7 +104,7 @@ grammar		: /* empty */
 		;
 
 include		: INCLUDE STRING {
-			struct file	*nfile;
+			struct g_file	*nfile;
 
 			if ((nfile = pushfile($2, 0)) == NULL) {
 				yyerror("failed to include file %s", $2);
@@ -671,10 +671,10 @@ newblock:
 	return (token);
 }
 
-struct file *
+struct g_file *
 pushfile(const char *name, int secret)
 {
-	struct file	*nfile;
+	struct g_file	*nfile;
 
 	if ((nfile = calloc(1, sizeof(*nfile))) == NULL)
 		err(1, "calloc");
@@ -698,7 +698,7 @@ pushfile(const char *name, int secret)
 int
 popfile(void)
 {
-	struct file	*prev;
+	struct g_file	*prev;
 
 	if ((prev = TAILQ_PREV(file, files, entry)) != NULL)
 		prev->errors += file->errors;

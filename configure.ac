@@ -204,6 +204,18 @@ AC_CHECK_TYPES([struct sockaddr_storage], [], [], [
 #include <sys/socket.h>
 ])
 
+# Check for BSD-style unsigned integer types.
+AC_CHECK_TYPES([u_int8_t, u_int16_t, u_int32_t, u_int64_t], [], [], [[
+#include <sys/types.h>
+#include <stdint.h>
+]])
+
+# Check for sig_t, which is non-standard BSD/GNU typedef.
+AC_CHECK_TYPES([sig_t], [], [], [[
+#include <sys/types.h>
+#include <signal.h>
+]])
+
 # Same thing as sockaddr_storage above, only now check if the member exists in
 # the struct as well.
 AC_CHECK_MEMBERS([struct sockaddr_storage.ss_len], , ,
@@ -217,6 +229,25 @@ AC_CHECK_MEMBERS([struct sockaddr.sa_len], , ,
 	  #include <netinet/in.h>
 	  #include <sys/socket.h> ]
 )
+
+# Check whether struct dirent provides d_type.
+AC_CHECK_MEMBERS([struct dirent.d_type], [], [], [[
+#include <sys/types.h>
+#include <dirent.h>
+]])
+
+# Check whether SO_REUSEPORT is available for socket address reuse.
+AC_CHECK_DECLS([SO_REUSEPORT], [], [], [[
+#include <sys/types.h>
+#include <sys/socket.h>
+]])
+if test "x$ac_cv_have_decl_SO_REUSEPORT" = "xno"; then
+	# If not, check for SO_REUSEADDR as a fallback.
+	AC_CHECK_DECLS([SO_REUSEADDR], [], [], [[
+		#include <sys/types.h>
+		#include <sys/socket.h>
+	]])
+fi
 
 # Both checks above will result in:
 #
@@ -311,10 +342,11 @@ AC_REPLACE_FUNCS([ \
 ])
 AM_CONDITIONAL([HAVE_CLOSEFROM], [test "x$ac_cv_func_closefrom" = xyes])
 
-# Always use our getopt because 1) glibc's doesn't enforce argument order 2)
-# musl does not set optarg to NULL for flags without arguments (although it is
-# not required to, but it is helpful) 3) there are probably other weird
-# implementations.
+# Always use our getopt because 1) glibc's doesn't enforce argument order
+# 2) musl does not set optarg to NULL for flags without arguments (although
+# it is not required to, but it is helpful) 3) Solaris getopt has different
+# optreset semantics, and libbsd's getopt compatibility interface relies
+# on optreset. There are probably other unusual implementations.
 AC_LIBOBJ(getopt)
 
 # Check for b64_ntop. If we have b64_ntop, we assume b64_pton as well.
@@ -405,6 +437,10 @@ case "$host_os" in
 		AC_MSG_RESULT(dragonfly)
 		PLATFORM=dragonflybsd
 		;;
+	*solaris*)
+		AC_MSG_RESULT(solaris)
+		PLATFORM=solaris
+        ;;
 	*)
 		AC_MSG_RESULT(unknown)
 		PLATFORM=unknown
@@ -417,6 +453,7 @@ AM_CONDITIONAL([HOST_DARWIN], [test "$PLATFORM" = "darwin"])
 AM_CONDITIONAL([HOST_NETBSD], [test "$PLATFORM" = "netbsd"])
 AM_CONDITIONAL([HOST_OPENBSD], [test "$PLATFORM" = "openbsd"])
 AM_CONDITIONAL([HOST_DRAGONFLYBSD], [test "$PLATFORM" = "dragonflybsd"])
+AM_CONDITIONAL([HOST_SOLARIS], [test "$PLATFORM" = "solaris"])
 
 # On OpenBSD, these functions are already defined, yet looking for them in
 # this way on OpenBSD breaks <sha2.h> inclusion.
@@ -633,7 +670,17 @@ if test "x$found_libevent" = xno; then
 	AC_MSG_ERROR("libevent not found")
 fi
 
-AC_CHECK_FUNC([uuid_create], [found_uuid=yes], [found_uuid=no])
+# Check whether uuid_create() is available in libc or requires libuuid.
+AC_SEARCH_LIBS([uuid_create], [uuid],
+	[found_uuid=yes],
+	[found_uuid=no])
+
+if test "x$found_uuid" = "xyes" &&
+	test "x$ac_cv_search_uuid_create" != "xnone required"; then
+	libuuid_LIBS="$ac_cv_search_uuid_create"
+	AC_SUBST([libuuid_LIBS])
+fi
+
 
 # Don't define HAVE_BSD_UUID on darwin (Apple) as this breaks the BSD API.
 # Instead, use the UUID implementation wrapper that's in compat/ plus uuid
@@ -694,7 +741,8 @@ if test "x$found_zlib" = "xno"; then
 	AC_MSG_ERROR("*** couldn't find zlib ***")
 fi
 
-if test "$PLATFORM" = "linux"; then
+if test "$PLATFORM" = "linux" ||
+    test "$PLATFORM" = "solaris"; then
 	PKG_CHECK_MODULES(
 		LIBBSD,
 		libbsd-overlay,
@@ -704,7 +752,10 @@ if test "$PLATFORM" = "linux"; then
 			AC_SUBST(libbsd_CFLAGS)
 			AC_SUBST(libbsd_LIBS)
 			AC_DEFINE([HAVE_LIBBSD], [1], [BSD UUID])
-			AC_DEFINE([HAVE_TREE_H], [test x"$found_sys_tree_h" = "xyes"], [HAVE_TREE_H])
+			if test "x$found_sys_tree_h" = "xyes"; then
+				AC_DEFINE([HAVE_TREE_H], [1],
+					[Define if a suitable sys/tree.h is available])
+			fi
 		],
 		[
 			AC_MSG_ERROR("*** couldn't find libbsd-overlay via pkg-config")
@@ -926,6 +977,29 @@ else
 	fi
 fi
 fi
+
+# Check for socket functions in Solaris libsocket.
+libsocket_LIBS=""
+found_socket=no
+if test "$PLATFORM" = "solaris"; then
+	save_LIBS="$LIBS"
+	LIBS="-lsocket $LIBS"
+	AC_MSG_CHECKING([for socket in libsocket])
+	AC_LINK_IFELSE([AC_LANG_PROGRAM([
+		#include <sys/types.h>
+		#include <sys/socket.h>
+	], [
+		socket(AF_INET, SOCK_STREAM, 0);
+	])], [found_socket=yes])
+	AC_MSG_RESULT([$found_socket])
+	LIBS="$save_LIBS"
+	if test "x$found_socket" = "xyes"; then
+		libsocket_LIBS="-lsocket"
+	else
+		AC_MSG_ERROR([socket() not found in libsocket])
+	fi
+fi
+AC_SUBST(libsocket_LIBS)
 
 # Save our CFLAGS/CPPFLAGS/LDFLAGS for the Makefile and restore the old user
 # variables.

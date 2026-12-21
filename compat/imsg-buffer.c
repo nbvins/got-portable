@@ -17,6 +17,10 @@
  * OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
  */
 
+#ifdef __sun
+#define _XOPEN_SOURCE 600	/* cmsghdr struct */
+#define __EXTENSIONS__ 1	/* strndup() */
+#endif
 #include <sys/types.h>
 #include <sys/queue.h>
 #include <sys/socket.h>

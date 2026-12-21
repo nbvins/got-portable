@@ -28,7 +28,8 @@ man1_MANS = gitwrapper.1
 
 LDADD = -L$(top_builddir)/compat -lopenbsd-compat
 LDADD += $(libbsd_LIBS) \
-	 $(libuuid_LIBS)
+	 $(libuuid_LIBS) \
+	 $(libsocket_LIBS)
 if HOST_FREEBSD
 LDADD += -lmd
 endif

@@ -22,7 +22,8 @@ man8_MANS = gotwebctl.8
 LDADD = -L$(top_builddir)/compat -lopenbsd-compat -lm 
 LDADD += $(libbsd_LIBS) \
 	 $(libevent_LIBS) \
-	 $(libutil_LIBS)
+	 $(libutil_LIBS) \
+	 $(libsocket_LIBS)
 if HOST_FREEBSD
 LDADD += -lmd
 endif

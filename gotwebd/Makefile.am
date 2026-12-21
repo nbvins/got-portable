@@ -96,7 +96,8 @@ LDADD += $(libbsd_LIBS) \
 	 $(zlib_LIBS) \
 	 $(libuuid_LIBS) \
 	 $(libutil_LIBS) \
-	 $(libmd_LIBS)
+	 $(libmd_LIBS) \
+	 $(libsocket_LIBS)
 if HOST_FREEBSD
 LDADD += -lmd
 endif

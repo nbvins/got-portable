@@ -248,38 +248,32 @@ bsnprintf(char *str, size_t size, const char *format, ...)
 	return 1;
 }
 
-/* based on usr.sbin/smtpd/to.c */
+/*
+ * Format a timestamp as an RFC 5322 date in UTC.
+ * Avoid non-standard tm_gmtoff and tm_zone.
+ * based on usr.sbin/smtpd/to.c
+ */
 static const char *
 time_to_text(time_t when, char *buf, size_t buf_size)
 {
 	struct tm *lt;
 	const char *day[] = {"Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"};
-	const char *month[] = {"Jan","Feb","Mar","Apr","May","Jun",
-			 "Jul","Aug","Sep","Oct","Nov","Dec"};
-	const char *tz;
-	long offset;
+	const char *month[] = {"Jan", "Feb", "Mar", "Apr", "May", "Jun",
+	    "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"};
 
 	lt = gmtime(&when);
 	if (lt == NULL || when == 0)
-		fatalx("time_to_text: localtime");
+		fatalx("time_to_text: gmtime");
 
-	offset = lt->tm_gmtoff;
-	tz = lt->tm_zone;
-
-	/* We do not use strftime because it is subject to locale substitution*/
 	if (!bsnprintf(buf, buf_size,
-	    "%s, %d %s %d %02d:%02d:%02d %c%02d%02d (%s)",
+	    "%s, %d %s %d %02d:%02d:%02d +0000 (GMT)",
 	    day[lt->tm_wday], lt->tm_mday, month[lt->tm_mon],
-	    lt->tm_year + 1900,
-	    lt->tm_hour, lt->tm_min, lt->tm_sec,
-	    offset >= 0 ? '+' : '-',
-	    abs((int)offset / 3600),
-	    abs((int)offset % 3600) / 60,
-	    tz))
+	    lt->tm_year + 1900, lt->tm_hour, lt->tm_min, lt->tm_sec))
 		fatalx("time_to_text: bsnprintf");
 
 	return buf;
 }
+
 
 static void
 send_email(int s, const char *myfromaddr, const char *fromaddr,
@@ -427,8 +421,8 @@ main(int argc, char *argv[])
 		}
 	}
 
-	argc -= optind;
-	argv += optind;
+	argc -= got_getopt_index();
+	argv += got_getopt_index();
 
 	if (argc != 1)
 		usage();

@@ -366,20 +366,25 @@ got_path_dirent_type(int *type, const char *path_parent, struct dirent *dent)
 	char *path_child;
 	struct stat sb;
 
+#ifdef HAVE_STRUCT_DIRENT_D_TYPE
 	if (dent->d_type != DT_UNKNOWN) {
 		*type = dent->d_type;
 		return NULL;
 	}
+#endif
 
 	*type = DT_UNKNOWN;
 
 	/*
-	 * This is a fallback to accommodate filesystems which do not
-	 * provide directory entry type information. DT_UNKNOWN directory
-	 * entries occur on NFS mounts without "readdir plus" RPC.
-	 */
-
-	if (asprintf(&path_child, "%s/%s", path_parent, dent->d_name) == -1)
+	 * Determine the directory entry type with lstat(2) if
+	 * struct dirent does not provide d_type, or the filesystem
+	 * does not provide directory entry type information.
+ 	 */
+	if (path_parent[0] == '\0') {
+		if (asprintf(&path_child, "%s", dent->d_name) == -1)
+			return got_error_from_errno("asprintf");
+	} else if (asprintf(&path_child, "%s/%s", path_parent,
+	    dent->d_name) == -1)
 		return got_error_from_errno("asprintf");
 
 	if (lstat(path_child, &sb) == -1) {

@@ -297,13 +297,13 @@ sockets_conf_new_socket(int id, struct address *a)
 	sock->conf.af_type = a->ss.ss_family;
 
 	if (a->ss.ss_family == AF_UNIX) {
-		struct sockaddr_un *sun;
+		struct sockaddr_un *g_sun;
 
-		sun = (struct sockaddr_un *)&a->ss;
-		if (strlcpy(sock->conf.unix_socket_name, sun->sun_path,
+		g_sun = (struct sockaddr_un *)&a->ss;
+		if (strlcpy(sock->conf.unix_socket_name, g_sun->sun_path,
 		    sizeof(sock->conf.unix_socket_name)) >=
 		    sizeof(sock->conf.unix_socket_name))
-			fatalx("unix socket path too long: %s", sun->sun_path);
+			fatalx("unix socket path too long: %s", g_sun->sun_path);
 	}
 
 	sock->conf.fcgi_socket_port = a->port;
@@ -1020,13 +1020,25 @@ sockets_create_socket(struct address *a)
 
 	log_debug("%s: opened socket (%d) for %s", __func__,
 	    fd, a->ifname);
-
+#if HAVE_DECL_SO_REUSEPORT
 	if (setsockopt(fd, SOL_SOCKET, SO_REUSEPORT, &o_val,
 	    sizeof(int)) == -1) {
 		log_warn("%s: setsockopt error", __func__);
 		close(fd);
 		return -1;
 	}
+#elif defined(__sun) && HAVE_DECL_SO_REUSEADDR
+	/*
+	 * Use SO_REUSEADDR to allow wildcard and specific-addres
+	 * sockets to share the same port on Solaris (tcp(4P)).
+	 */
+	if (setsockopt(fd, SOL_SOCKET, SO_REUSEADDR, &o_val,
+	    sizeof(int)) == -1) {
+		log_warn("%s: setsockopt SO_REUSEADDR", __func__);
+		close(fd);
+		return -1;
+	}
+#endif
 
 	/* non-blocking */
 	flags = fcntl(fd, F_GETFL);

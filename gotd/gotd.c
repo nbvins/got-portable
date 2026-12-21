@@ -163,7 +163,7 @@ drop_privs(struct passwd *pw)
 static int
 unix_socket_listen(const char *unix_socket_path, uid_t uid, gid_t gid)
 {
-	struct sockaddr_un sun;
+	struct sockaddr_un g_sun;
 	int fd = -1;
 	mode_t old_umask, mode;
 	int sock_flags = SOCK_STREAM | SOCK_NONBLOCK;
@@ -178,9 +178,9 @@ unix_socket_listen(const char *unix_socket_path, uid_t uid, gid_t gid)
 		return -1;
 	}
 
-	sun.sun_family = AF_UNIX;
-	if (strlcpy(sun.sun_path, unix_socket_path,
-	    sizeof(sun.sun_path)) >= sizeof(sun.sun_path)) {
+	g_sun.sun_family = AF_UNIX;
+	if (strlcpy(g_sun.sun_path, unix_socket_path,
+	    sizeof(g_sun.sun_path)) >= sizeof(g_sun.sun_path)) {
 		log_warnx("%s: name too long", unix_socket_path);
 		close(fd);
 		return -1;
@@ -197,7 +197,7 @@ unix_socket_listen(const char *unix_socket_path, uid_t uid, gid_t gid)
 	old_umask = umask(S_IXUSR|S_IXGRP|S_IWOTH|S_IROTH|S_IXOTH);
 	mode = S_IRUSR|S_IWUSR|S_IRGRP|S_IWGRP|S_IROTH|S_IWOTH;
 
-	if (bind(fd, (struct sockaddr *)&sun, sizeof(sun)) == -1) {
+	if (bind(fd, (struct sockaddr *)&g_sun, sizeof(g_sun)) == -1) {
 		log_warn("bind: %s", unix_socket_path);
 		close(fd);
 		umask(old_umask);
@@ -3590,8 +3590,8 @@ main(int argc, char **argv)
 		}
 	}
 
-	argc -= optind;
-	argv += optind;
+	argc -= got_getopt_index();
+	argv += got_getopt_index();
 
 	if (argc != 0)
 		usage();
@@ -4033,7 +4033,7 @@ main(int argc, char **argv)
 
 			s = &gotd.secrets->secrets[i];
 
-			iov[0].iov_base = &s->type;
+			iov[0].iov_base = (char *)&s->type;
 			iov[0].iov_len = sizeof(s->type);
 
 			iov[1].iov_base = s->label;

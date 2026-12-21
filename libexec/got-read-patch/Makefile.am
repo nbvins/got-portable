@@ -16,7 +16,8 @@ got_read_patch_SOURCES = got-read-patch.c \
 got_read_patch_DEPENDENCIES = $(top_builddir)/compat/libopenbsd-compat.a
 
 LDADD = -L$(top_builddir)/compat -lopenbsd-compat
-LDADD += $(zlib_LIBS) $(libbsd_LIBS) $(libutil_LIBS) $(libmd_LIBS)
+LDADD += $(zlib_LIBS) $(libbsd_LIBS) $(libutil_LIBS) \
+	 $(libmd_LIBS) $(libsocket_LIBS)
 if HOST_FREEBSD
 LDADD += -lmd
 endif

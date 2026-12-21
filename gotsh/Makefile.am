@@ -33,7 +33,8 @@ LDADD = -L$(top_builddir)/compat -L$(top_builddir)/gotd -lopenbsd-compat -lm
 LDADD += $(libutil_LIBS) \
 	 $(zlib_LIBS) \
 	 $(libbsd_LIBS) \
-	 $(libevent_LIBS)
+	 $(libevent_LIBS) \
+	 $(libsocket_LIBS)
 if HOST_FREEBSD
 LDADD += -lmd
 endif

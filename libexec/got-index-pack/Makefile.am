@@ -26,7 +26,8 @@ endif
 got_index_pack_DEPENDENCIES = $(top_builddir)/compat/libopenbsd-compat.a
 
 LDADD = -L$(top_builddir)/compat -lopenbsd-compat
-LDADD += $(libbsd_LIBS) $(zlib_LIBS) $(libutil_LIBS) $(libmd_LIBS)
+LDADD += $(libbsd_LIBS) $(zlib_LIBS) $(libutil_LIBS) \
+	 $(libmd_LIBS) $(libsocket_LIBS)
 if HOST_FREEBSD
 LDADD += -lmd
 endif
